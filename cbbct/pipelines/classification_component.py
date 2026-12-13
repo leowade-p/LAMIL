@@ -96,13 +96,21 @@ def compute_mil_loss(instance_logits, labels, patient_indices, w_plus=0.01, w_mi
             loss_positive = F.binary_cross_entropy(max_instance_probs_tensor, positive_labels, reduction='sum')
     
     # --- 处理良性病例 (Negative Bags) ---
+    # L_ben,j = - (1/K_j) sum_k log(1 - p_j,k), then sum over benign patients,
+    # matching the positive branch's per-patient reduction.
     if torch.any(negative_mask):
-        negative_instance_mask = (labels[patient_indices] == 0)
-        
-        if torch.any(negative_instance_mask):
-            negative_instance_probs = instance_probs_pos[negative_instance_mask]
-            negative_labels = torch.zeros_like(negative_instance_probs)
-            loss_negative = F.binary_cross_entropy(negative_instance_probs, negative_labels, reduction='mean')
+        negative_bag_indices = negative_mask.nonzero().flatten()
+        neg_patient_losses = []
+        for i in negative_bag_indices:
+            mask_i = (patient_indices == i)
+            if torch.any(mask_i):
+                neg_probs = instance_probs_pos[mask_i]
+                neg_labels = torch.zeros_like(neg_probs)
+                neg_patient_losses.append(
+                    F.binary_cross_entropy(neg_probs, neg_labels, reduction='mean')
+                )
+        if neg_patient_losses:
+            loss_negative = torch.stack(neg_patient_losses).sum()
     
     total_loss = w_plus * loss_positive + w_minus * loss_negative
     return total_loss, loss_positive, loss_negative
@@ -927,7 +935,8 @@ def evaluate_classifier(model, loader, device, is_mil=False):
     clam_no_inst = bool(getattr(config, "CLAM_NO_INST_CLUSTER", False))
     total_val_loss = 0.0
     all_targets, all_pred_probs = [], []
-    bag_criterion = nn.CrossEntropyLoss(reduction='sum') # 用于计算损失
+    # Mean: malignant uses one champion logit; benign averages over K_j components.
+    bag_criterion = nn.CrossEntropyLoss(reduction='mean')
 
     with torch.no_grad():
         for batch in loader:
@@ -1067,7 +1076,7 @@ def evaluate_classifier(model, loader, device, is_mil=False):
             all_targets.extend(targets.cpu().numpy())
             all_pred_probs.extend(probs_tensor.cpu().numpy())
 
-    # --- 后续指标计算，修改阈值选择策略为基于F1-score最大 ---
+    # Threshold is the validation-set Youden index, J = sensitivity + specificity - 1.
     avg_loss = total_val_loss / len(loader) if len(loader) > 0 else 0.0
     metrics = {'loss': avg_loss}
     

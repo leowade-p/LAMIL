@@ -12,6 +12,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
     roc_auc_score,
+    roc_curve,
 )
 
 import config
@@ -174,7 +175,7 @@ def evaluate_classifier(model, loader, device, is_mil=False):
 
     total_val_loss = 0.0
     all_targets, all_pred_probs = [], []
-    bag_criterion = nn.CrossEntropyLoss(reduction="sum")
+    bag_criterion = nn.CrossEntropyLoss(reduction="mean")
 
     with torch.no_grad():
         for batch in loader:
@@ -298,21 +299,14 @@ def evaluate_classifier(model, loader, device, is_mil=False):
 
     if len(np.unique(all_targets)) > 1:
         metrics["auc"] = roc_auc_score(all_targets, all_pred_probs)
-        f1_scores = []
-        thresholds = np.linspace(0, 1, 5001)
-        for threshold in thresholds:
-            binary_preds = (np.array(all_pred_probs) >= threshold).astype(int)
-            f1_scores.append(f1_score(all_targets, binary_preds, zero_division=0))
-        optimal_idx = int(np.argmax(f1_scores))
+        fpr, tpr, thresholds = roc_curve(all_targets, all_pred_probs)
+        optimal_idx = int(np.argmax(tpr - fpr))
         optimal_threshold = thresholds[optimal_idx]
-        max_f1 = f1_scores[optimal_idx]
     else:
         metrics["auc"] = 0.5
         optimal_threshold = 0.5
-        max_f1 = 0.0
 
     metrics["optimal_threshold"] = optimal_threshold
-    metrics["max_f1"] = max_f1
     binary_preds = (np.array(all_pred_probs) >= optimal_threshold).astype(int)
     metrics["accuracy"] = accuracy_score(all_targets, binary_preds)
     metrics["sensitivity"] = recall_score(all_targets, binary_preds, zero_division=0)

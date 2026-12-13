@@ -386,25 +386,12 @@ def evaluate_classifier(
     #     optimal_threshold = 0.5
     if len(np.unique(all_targets)) > 1:
         metrics['auc'] = roc_auc_score(all_targets, all_pred_probs)
-        
-        # 使用F1-score最大来选择最优阈值
-        f1_scores = []
-        thresholds = np.linspace(0, 1, 5001)  # 生成0到1之间的101个阈值
-        
-        for threshold in thresholds:
-            binary_preds = (np.array(all_pred_probs) >= threshold).astype(int)
-            f1 = f1_score(all_targets, binary_preds, zero_division=0)
-            f1_scores.append(f1)
-        
-        # 找到F1-score最大的阈值
-        optimal_idx = np.argmax(f1_scores)
+        fpr, tpr, thresholds = roc_curve(all_targets, all_pred_probs)
+        optimal_idx = int(np.argmax(tpr - fpr))
         optimal_threshold = thresholds[optimal_idx]
-        max_f1 = f1_scores[optimal_idx]
-        
     else:
         metrics['auc'] = 0.5
         optimal_threshold = 0.5
-        max_f1 = 0.0
     metrics['optimal_threshold'] = optimal_threshold
     
     # 使用最佳阈值计算其他指标

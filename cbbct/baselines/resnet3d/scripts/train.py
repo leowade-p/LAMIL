@@ -22,6 +22,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
     roc_auc_score,
+    roc_curve,
 )
 from torch import nn, optim
 from torch.utils.data import DataLoader
@@ -70,9 +71,8 @@ def evaluate_classifier(model, loader, criterion, device, is_test_set=False, fix
         
         # 寻找最佳阈值 (仅在验证集上进行)
         if not is_test_set:
-            thresholds = np.linspace(0, 1, 5001)
-            f1_scores = [f1_score(all_targets, (all_pred_probs >= t).astype(int), zero_division=0) for t in thresholds]
-            optimal_idx = np.argmax(f1_scores)
+            fpr, tpr, thresholds = roc_curve(all_targets, all_pred_probs)
+            optimal_idx = int(np.argmax(tpr - fpr))
             optimal_threshold = thresholds[optimal_idx]
         else:
             optimal_threshold = fixed_threshold
