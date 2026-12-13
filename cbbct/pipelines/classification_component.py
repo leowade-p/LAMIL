@@ -102,7 +102,7 @@ def compute_mil_loss(instance_logits, labels, patient_indices, w_plus=0.01, w_mi
         if torch.any(negative_instance_mask):
             negative_instance_probs = instance_probs_pos[negative_instance_mask]
             negative_labels = torch.zeros_like(negative_instance_probs)
-            loss_negative = F.binary_cross_entropy(negative_instance_probs, negative_labels, reduction='sum')
+            loss_negative = F.binary_cross_entropy(negative_instance_probs, negative_labels, reduction='mean')
     
     total_loss = w_plus * loss_positive + w_minus * loss_negative
     return total_loss, loss_positive, loss_negative
@@ -1071,30 +1071,44 @@ def evaluate_classifier(model, loader, device, is_mil=False):
     avg_loss = total_val_loss / len(loader) if len(loader) > 0 else 0.0
     metrics = {'loss': avg_loss}
     
+
+
+
     if len(np.unique(all_targets)) > 1:
         metrics['auc'] = roc_auc_score(all_targets, all_pred_probs)
-        
-        # 使用F1-score最大来选择最优阈值
-        f1_scores = []
-        thresholds = np.linspace(0, 1, 5001)  # 生成0到1之间的101个阈值
-        
-        for threshold in thresholds:
-            binary_preds = (np.array(all_pred_probs) >= threshold).astype(int)
-            f1 = f1_score(all_targets, binary_preds, zero_division=0)
-            f1_scores.append(f1)
-        
-        # 找到F1-score最大的阈值
-        optimal_idx = np.argmax(f1_scores)
+        fpr, tpr, thresholds = roc_curve(all_targets, all_pred_probs)
+        optimal_idx = np.argmax(tpr - fpr)
         optimal_threshold = thresholds[optimal_idx]
-        max_f1 = f1_scores[optimal_idx]
-        
     else:
         metrics['auc'] = 0.5
         optimal_threshold = 0.5
-        max_f1 = 0.0
+
+
+
+    # if len(np.unique(all_targets)) > 1:
+    #     metrics['auc'] = roc_auc_score(all_targets, all_pred_probs)
+        
+    #     # 使用F1-score最大来选择最优阈值
+    #     f1_scores = []
+    #     thresholds = np.linspace(0, 1, 5001)  # 生成0到1之间的101个阈值
+        
+    #     for threshold in thresholds:
+    #         binary_preds = (np.array(all_pred_probs) >= threshold).astype(int)
+    #         f1 = f1_score(all_targets, binary_preds, zero_division=0)
+    #         f1_scores.append(f1)
+        
+    #     # 找到F1-score最大的阈值
+    #     optimal_idx = np.argmax(f1_scores)
+    #     optimal_threshold = thresholds[optimal_idx]
+    #     max_f1 = f1_scores[optimal_idx]
+        
+    # else:
+    #     metrics['auc'] = 0.5
+    #     optimal_threshold = 0.5
+    #     max_f1 = 0.0
         
     metrics['optimal_threshold'] = optimal_threshold
-    metrics['max_f1'] = max_f1
+    # metrics['max_f1'] = max_f1
     
     # 使用最优阈值计算最终预测
     binary_preds = (np.array(all_pred_probs) >= optimal_threshold).astype(int)
