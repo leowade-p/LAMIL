@@ -154,7 +154,7 @@ def compute_roi_loss(bag_logits, instance_logits, labels,
             # --- 计算 L1+ (组件级别损失) ---
             patient_component_logits = bag_logits[is_patient_i_component_mask]
             if patient_component_logits.shape[0] > 0:
-                component_scores = patient_component_logits[:, 1]
+                component_scores = F.softmax(patient_component_logits, dim=1)[:, 1]
                 _, champion_local_idx = torch.max(component_scores, dim=0)
             # --- 计算 L2+ (实例级别损失) ---
             patient_component_global_indices = is_patient_i_component_mask.nonzero().flatten()
@@ -1052,7 +1052,7 @@ def evaluate_classifier(model, loader, device, is_mil=False):
 
                         # b. 计算验证损失 (与训练时的 l1+/l1- 逻辑一致)
                         if patient_label == 1: # 恶性
-                            _, champion_local_idx = torch.max(patient_component_logits[:, 1], dim=0)
+                            _, champion_local_idx = torch.max(patient_component_probs, dim=0)
                             champion_logit = patient_component_logits[champion_local_idx].unsqueeze(0)
                             loss = bag_criterion(champion_logit, torch.ones(1, dtype=torch.long, device=device))
                         else: # 良性

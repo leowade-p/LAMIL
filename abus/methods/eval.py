@@ -80,7 +80,8 @@ def compute_roi_loss(
         if patient_label == 1:
             patient_component_logits = bag_logits[comp_mask]
             if patient_component_logits.shape[0] > 0:
-                _, champion_local_idx = torch.max(patient_component_logits[:, 1], dim=0)
+                component_probs = F.softmax(patient_component_logits, dim=1)[:, 1]
+                _, champion_local_idx = torch.max(component_probs, dim=0)
                 comp_global_ids = comp_mask.nonzero().flatten()
                 if champion_local_idx < len(comp_global_ids):
                     champion_id = comp_global_ids[champion_local_idx]
@@ -271,7 +272,7 @@ def evaluate_classifier(model, loader, device, is_mil=False):
                         max_prob, _ = torch.max(patient_component_probs, dim=0)
                         batch_final_probs.append(max_prob)
                         if targets[i] == 1:
-                            _, champion_idx = torch.max(patient_component_logits[:, 1], dim=0)
+                            _, champion_idx = torch.max(patient_component_probs, dim=0)
                             champion_logit = patient_component_logits[champion_idx].unsqueeze(0)
                             per_patient_losses.append(
                                 bag_criterion(champion_logit, torch.ones(1, dtype=torch.long, device=device))
