@@ -390,7 +390,7 @@ def run_classification_training(
     # base_encoder = torch.hub.load("../facebookresearch/dinov2", "dinov2_vitl14_reg", source='local')
     # segmentation_model = DINOV2EncoderLoRA(
     #     encoder=base_encoder, r=config.SEG_R_LORA, emb_dim=config.SEG_EMB_DIM, img_dim=config.SEG_IMG_DIM,
-    #     n_classes=config.SEG_N_CLASSES, use_lora=True, use_fpn=True
+    #     n_classes=config.SEG_N_CLASSES, use_lora=True, use_fpn=False
     # ).to(config.DEVICE)
     # segmentation_model.load_parameters(segmentation_model_path)
     
@@ -487,7 +487,7 @@ def run_classification_testing(
     # base_encoder = torch.hub.load("facebookresearch/dinov2", "dinov2_vitl14_reg", source='local')
     # segmentation_model = DINOV2EncoderLoRA(
     #     encoder=base_encoder, r=config.SEG_R_LORA, emb_dim=config.SEG_EMB_DIM, img_dim=config.SEG_IMG_DIM,
-    #     n_classes=config.SEG_N_CLASSES, use_lora=True, use_fpn=True
+    #     n_classes=config.SEG_N_CLASSES, use_lora=True, use_fpn=False
     # ).to(config.DEVICE)
     # segmentation_model.load_parameters(segmentation_model_path)
     

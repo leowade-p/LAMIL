@@ -189,7 +189,7 @@ def run_segmentation_training(fold_num: int, train_pids: List[str], val_pids: Li
         img_dim=config.SEG_IMG_DIM,
         n_classes=config.SEG_N_CLASSES,
         use_lora=config.USE_LORA,
-        use_fpn=True
+        use_fpn=False
     ).to(config.DEVICE)
 
     #！！！！!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -296,7 +296,7 @@ def run_segmentation_training(fold_num: int, train_pids: List[str], val_pids: Li
 #         img_dim=config.SEG_IMG_DIM,
 #         n_classes=config.SEG_N_CLASSES,
 #         use_lora=config.USE_LORA,
-#         use_fpn=True
+#         use_fpn=False
 #     ).to(config.DEVICE)
     
 #     # 4. 设置损失函数、优化器和调度器
